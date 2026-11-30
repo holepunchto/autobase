@@ -499,6 +499,85 @@ test('fork - migration after fork', async (t) => {
   await replicateAndSync([b, c])
 })
 
+test('fork - with a view that was never written to', async (t) => {
+  const { bases } = await create(3, t, {
+    encryptionKey: b4a.alloc(32, 0),
+    open: (store) => ({
+      first: store.get('first', { valueEncoding: 'json' }),
+      second: store.get('second', { valueEncoding: 'json' })
+    }),
+    apply: async (batch, view, host) => {
+      for (const { value } of batch) {
+        if (value === null) continue
+
+        if (value.add) {
+          const key = Buffer.from(value.add, 'hex')
+          await host.addWriter(key, { indexer: value.indexer })
+          continue
+        }
+
+        if (value.fork) {
+          const indexers = value.fork.indexers.map((key) => b4a.from(key, 'hex'))
+
+          const system = {
+            key: b4a.from(value.fork.system.key, 'hex'),
+            length: value.fork.system.length
+          }
+
+          await host.fork(indexers, system)
+          continue
+        }
+
+        if (value.second) await view.second.append(value.second)
+        else await view.first.append(value)
+      }
+    }
+  })
+
+  const [a, b, c] = bases
+
+  await a.append('one')
+  await a.append('two')
+  await a.append('three')
+
+  await addWriter(a, b, false)
+  await addWriter(a, c, false)
+  await confirm(bases)
+
+  await b.append(null)
+  await c.append(null)
+  await confirm(bases)
+
+  t.is(b.view.first.signedLength, 3)
+  t.is(b.view.second.length, 0)
+
+  await fork(b, [b])
+
+  t.is(b.system.indexers.length, 1)
+  t.alike(b.system.indexers[0].key, b.local.key)
+
+  // the next append signs the views
+  await t.execution(b.append('post fork'))
+  await t.execution(b.append('post fork 2'))
+
+  t.is(b.view.first.length, 5)
+  t.is(b.view.first.signedLength, 5)
+
+  // the view can still be written to afterwards
+  await t.execution(b.append({ second: 'first in second' }))
+  await t.execution(b.append(null))
+
+  t.is(b.view.second.length, 1)
+  t.is(b.view.second.signedLength, 1)
+
+  await replicateAndSync([b, c])
+
+  t.alike(c.system.indexers[0].key, b.local.key)
+  t.is(c.view.first.signedLength, 5)
+  t.is(c.view.second.signedLength, 1)
+  t.is(await c.view.second.get(0), 'first in second')
+})
+
 async function applyFork(batch, view, host) {
   for (const { value } of batch) {
     if (value.add) {
