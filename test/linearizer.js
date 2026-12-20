@@ -103,7 +103,7 @@ test('linearizer - simple', async (t) => {
   t.is(await b.view.get(6, { wait: false }), null)
   t.is(await c.view.get(6, { wait: false }), null)
 
-  t.is(a.linearizer.tails.size, 1)
+  t.is(a.linearizer._tails.size, 1)
 })
 
 /*
@@ -206,7 +206,7 @@ test('linearizer - compete', async (t) => {
   t.is(await b.view.get(6, { wait: false }), null)
   t.is(await c.view.get(6, { wait: false }), null)
 
-  t.is(a.linearizer.tails.size, 2)
+  t.is(a.linearizer._tails.size, 2)
 })
 
 /*
@@ -342,7 +342,7 @@ test('linearizer - count ordering', async (t) => {
   t.is(await b.view.get(7, { wait: false }), null)
   t.is(await c.view.get(7, { wait: false }), null)
 
-  t.is(a.linearizer.tails.size, 2)
+  t.is(a.linearizer._tails.size, 2)
 })
 
 test('linearizer - reordering', async (t) => {

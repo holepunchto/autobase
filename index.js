@@ -1760,8 +1760,8 @@ module.exports = class Autobase extends ReadyResource {
 
     const nodes = new Array(length)
     for (let i = 0; i < length; i++) {
-      const heads = this.linearizer.getHeads()
-      const deps = new Set(this.linearizer.heads)
+      const heads = this.linearizer.heads()
+      const deps = new Set(this.linearizer._heads)
       const batch = length - i
       const value = this._appending[i]
 
