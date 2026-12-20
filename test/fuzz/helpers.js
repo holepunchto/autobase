@@ -279,7 +279,7 @@ function printGraph(graph) {
   str += 'graph TD;'
 
   const visited = new Set()
-  const stack = [...graph.tails]
+  const stack = [...graph._tails]
 
   while (stack.length) {
     const node = stack.pop()

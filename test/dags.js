@@ -37,7 +37,7 @@ test('simple 2', async (t) => {
 
   await compareViews([a, b], t)
 
-  t.is(a.linearizer.tails.size, 1)
+  t.is(a.linearizer._tails.size, 1)
 })
 
 /*
@@ -86,7 +86,7 @@ test('simple 3', async (t) => {
 
   await compareViews([a, b, c], t)
 
-  t.is(a.linearizer.tails.size, 1)
+  t.is(a.linearizer._tails.size, 1)
 })
 
 /*
@@ -168,7 +168,7 @@ test.skip('convergence', async (t) => {
   t.alike(await getIndexedViewLength(c), await getIndexedViewLength(b))
   t.alike(await getIndexedViewLength(a), await getIndexedViewLength(c))
 
-  t.is(a.linearizer.tails.size, 1)
+  t.is(a.linearizer._tails.size, 1)
 
   await compareViews([a, b, c], t)
 })
@@ -239,7 +239,7 @@ test.skip('inner majority', async (t) => {
   await b.append('b' + bi++)
 
   t.is(await getIndexedViewLength(b), 3)
-  t.is(b.linearizer.tails.size, 1)
+  t.is(b.linearizer._tails.size, 1)
 })
 
 /*
@@ -296,7 +296,7 @@ test('majority alone - convergence', async (t) => {
   t.is(await getIndexedViewLength(c), 2)
   t.is(await getIndexedViewLength(d), 2)
 
-  t.is(b.linearizer.tails.size, 1)
+  t.is(b.linearizer._tails.size, 1)
 })
 
 test('add writer', async (t) => {
@@ -352,8 +352,8 @@ test('add writer', async (t) => {
   await compareViews([a, b], t)
   await compareViews([a, c], t)
 
-  t.is(a.linearizer.tails.size, b.linearizer.tails.size)
-  t.is(b.linearizer.tails.size, c.linearizer.tails.size)
+  t.is(a.linearizer._tails.size, b.linearizer._tails.size)
+  t.is(b.linearizer._tails.size, c.linearizer._tails.size)
 })
 
 /*
@@ -421,8 +421,8 @@ test('majority alone - non-convergence', async (t) => {
 
   await compareViews([a, b, c, d, e], t)
 
-  t.is(a.linearizer.tails.size, b.linearizer.tails.size)
-  t.is(b.linearizer.tails.size, c.linearizer.tails.size)
+  t.is(a.linearizer._tails.size, b.linearizer._tails.size)
+  t.is(b.linearizer._tails.size, c.linearizer._tails.size)
 })
 
 /*
