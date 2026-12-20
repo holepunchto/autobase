@@ -520,6 +520,19 @@ test('linearizer - all voted', async (t) => {
   t.alike(await getIndexedViewLength(c), 1)
 })
 
+test('linearizer - bootstrap writers have no duplicates', async (t) => {
+  const { bases } = await create(2, t)
+
+  const [a, b] = bases
+
+  await addWriterAndSync(a, b)
+  await confirm(bases)
+
+  await a.append('a0')
+
+  t.is(a.linearizer.getBootstrapWriters().length, 2)
+})
+
 async function getIndexedViewLength(base, index = -1) {
   const info = await base.getIndexedInfo()
   if (index === -1) index = info.views.length - 1
