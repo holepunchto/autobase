@@ -130,7 +130,7 @@ module.exports = class Autobase extends ReadyResource {
 
     this.bigBatches = !!handlers.bigBatches
 
-    this._bootstrapWriters = [] // might contain dups, but thats ok
+    this._bootstrapWriters = []
     this._bootstrapWritersChanged = false
 
     this._flushSignal = new SignalPromise()
