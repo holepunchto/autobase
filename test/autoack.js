@@ -307,6 +307,41 @@ test('autoack - merge', async (t) => {
   t.ok(b.linearizer.shouldAck(b.localWriter))
 })
 
+for (const n of [2, 3]) {
+  test(`autoack - recover from crossed acks with ${n} indexers`, async (t) => {
+    const { bases } = await create(n, t)
+    const [a, b, c] = bases
+
+    await addWriterAndSync(a, b)
+    if (c) await addWriterAndSync(a, c, true, bases)
+
+    await a.append('a0')
+    await b.append('b0')
+    await replicateAndSync(bases)
+
+    // Each indexer acks before seeing the others' acks, twice in a row.
+    for (let i = 0; i < 2; i++) {
+      await Promise.all(bases.map((base) => base.ack()))
+      await replicateAndSync(bases)
+    }
+
+    // Taking turns should now be enough to sign both values without another write.
+    for (let i = 0; i < 2; i++) {
+      for (const base of bases) {
+        await base.ack()
+        await replicateAndSync(bases)
+      }
+    }
+
+    for (const base of bases) {
+      t.is(base.view.signedLength, 2)
+      const length = base.local.length
+      await base.ack()
+      t.is(base.local.length, length, 'no more acks after signing')
+    }
+  })
+}
+
 test('autoack - merge when not head', async (t) => {
   t.plan(12)
 
