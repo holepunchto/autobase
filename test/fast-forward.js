@@ -446,7 +446,7 @@ test('fast-forward - initial fast forward', async (t) => {
 })
 
 test('fast-forward - initial ff after multiple migrate', async (t) => {
-  t.plan(3)
+  t.plan(6)
 
   const { bases } = await create(5, t, {
     fastForward: true,
@@ -497,12 +497,19 @@ test('fast-forward - initial ff after multiple migrate', async (t) => {
   const [store] = await createStores(1, t, { offset: 5, storage: () => tmpDir(t) })
 
   const latecomer = createBase(store.session(), a.key, t, { fastForward })
+  let forwarded = false
+  latecomer.once('fast-forward', () => {
+    forwarded = true
+  })
   await latecomer.ready()
 
   await replicateAndSync([...bases, latecomer])
   const core = latecomer.core
   const sparse = await isSparse(core)
 
+  t.ok(forwarded)
+  t.alike(core.key, sys.key)
+  t.is(latecomer.view.signedLength, a.view.signedLength)
   t.is(latecomer.linearizer.indexers.length, 5)
   t.ok(sparse > 0)
 

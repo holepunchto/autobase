@@ -1426,6 +1426,61 @@ test('basic - remove indexer and continue indexing', async (t) => {
   t.is(b.view.manifest.signers.length, 2)
 })
 
+test('basic - reopen after adding an indexer with a removal still tentative', async (t) => {
+  const opts = { apply: applyWithRemove }
+  const { bases } = await create(2, t, opts)
+  const [a, b] = bases
+  const [store] = await createStores(1, t, { offset: 2 })
+
+  await addWriter(a, b)
+  await replicateAndSync([a, b])
+  await b.append('b0')
+  await replicateAndSync([a, b])
+  await a.append({ remove: b4a.toString(a.local.key, 'hex') })
+  await replicateAndSync([a, b])
+  await b.append('b1')
+  await replicateAndSync([a, b])
+
+  // Deliver both membership changes in one update on the offline reader.
+  const disconnect = replicate([a.store, b.store, store])
+  for (const writer of [a, b]) {
+    const core = store.get({ key: writer.local.key })
+    await core.download({ start: 0, end: writer.local.length }).done()
+    await core.close()
+  }
+
+  await disconnect()
+
+  // Stop just after the migration from A to A+B has been persisted.
+  const reader = createBase(store, a.key, t, opts)
+  reader.pause()
+  await reader.ready()
+  const closed = new Promise((resolve) => {
+    reader.core.on('migrate', () => {
+      if (reader.core.manifest.signers.length === 2) resolve(reader.close())
+    })
+  })
+  reader.resume()
+  await closed
+
+  const reopened = createBase(store, a.key, t, opts)
+  reopened.pause()
+  await reopened.ready()
+
+  t.is(reopened.core.manifest.signers.length, 2)
+  t.is(reopened.system.indexers.length, 1)
+  // Repeating the same migration would hang the next update.
+  if (await reopened._applyState.shouldMigrate()) return t.fail('already migrated to A+B')
+
+  reopened.resume()
+  await b.append('after reopen')
+  await replicateAndSync([b, reopened])
+
+  t.alike(reopened.view.key, b.view.key)
+  t.is(reopened.view.signedLength, 3)
+  t.is(await reopened.view.get(2), 'after reopen')
+})
+
 test('basic - remove indexer back to previously used indexer set', async (t) => {
   const { bases } = await create(3, t, { apply: applyWithRemove })
   const [a, b, c] = bases
